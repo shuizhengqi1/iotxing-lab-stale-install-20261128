@@ -1,0 +1,29 @@
+name: ci-good
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests-reinstall:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('pyproject.toml') }}
+      - name: Fresh venv and reinstall from HEAD
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -U pip
+          .venv/bin/python -m pip install --force-reinstall --no-deps .
+          .venv/bin/python -m pip install pytest
+      - name: Import source gate
+        run: .venv/bin/python scripts/import_source_gate.py
+      - name: Tests
+        run: .venv/bin/python -m pytest -q
